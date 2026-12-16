@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagonal gift wrap calculator</title>
+<meta name="description" content="Type in your box. Get the smallest sheet of wrapping paper the diagonal method needs, and the angle to turn the box.">
+<style>
+  :root {
+    --bg: #0f1626; --panel: #182238; --line: #2b3a5c; --ink: #eef1f7; --dim: #9aa6bf;
+    --gold: #f2c14e; --green: #63c98a; --blue: #6fb3ff; --red: #e0635a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.15; margin: 0 0 6px; text-wrap: balance; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; color: var(--gold); letter-spacing: .04em; text-transform: uppercase; }
+  p { margin: 0 0 12px; }
+  .lede { color: var(--dim); max-width: 60ch; margin-bottom: 22px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .grid { grid-template-columns: 390px 1fr; align-items: start; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  label { display: block; font-size: .85rem; color: var(--dim); margin-bottom: 4px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  input[type=number] { width: 100%; padding: 10px; font: inherit; font-variant-numeric: tabular-nums; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .units { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
+  .units button { font: inherit; padding: 6px 16px; border: 0; background: transparent; color: var(--dim); cursor: pointer; }
+  .units button[aria-pressed=true] { background: var(--gold); color: #1a1a1a; font-weight: 600; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .presets button { font: inherit; font-size: .85rem; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line);
+    background: transparent; color: var(--ink); cursor: pointer; }
+  .presets button:hover { border-color: var(--gold); }
+  .answer { font-size: clamp(1.5rem, 4.5vw, 2.2rem); font-weight: 700; color: var(--green); line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .answer span { white-space: nowrap; }
+  .answer small { display: block; font-size: 1rem; font-weight: 500; color: var(--ink); margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
+  th { color: var(--dim); font-size: .85rem; }
+  td.n, th.n { text-align: right; padding-right: 0; white-space: nowrap; padding-left: 10px; }
+  .note { color: var(--dim); font-size: .9rem; }
+  .warn { color: var(--gold); }
+  svg { width: 100%; height: auto; display: block; }
+  ol { margin: 0; padding-left: 1.3em; }
+  li { margin-bottom: 6px; }
+  code, .math { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92rem; }
+  .math { display: block; white-space: pre-wrap; background: var(--bg); border-radius: 8px; padding: 12px; margin: 0 0 12px; overflow-x: auto; }
+  .stack { display: grid; gap: 16px; align-content: start; }
+  footer { color: var(--dim); font-size: .85rem; margin-top: 24px; }
+  a { color: var(--blue); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Diagonal gift wrap calculator</h1>
+  <p class="lede">Type in your box. You get the smallest sheet of paper the diagonal method can wrap it with, and how far to turn the box on the sheet.</p>
+
+  <div class="grid">
+    <div class="stack">
+      <section>
+        <h2>Your box</h2>
+        <div class="units" role="group" aria-label="Units">
+          <button type="button" id="u-cm" aria-pressed="true">cm</button>
+          <button type="button" id="u-in" aria-pressed="false">inches</button>
+        </div>
+        <div class="row">
+          <div><label for="L">Length</label><input id="L" type="number" min="0.1" step="0.1" value="33" inputmode="decimal"></div>
+          <div><label for="W">Width</label><input id="W" type="number" min="0.1" step="0.1" value="20" inputmode="decimal"></div>
+          <div><label for="H">Height</label><input id="H" type="number" min="0.1" step="0.1" value="12" inputmode="decimal"></div>
+        </div>
+        <div class="row" style="grid-template-columns: 1fr;">
+          <div><label for="M">Extra paper on every edge, for overlap (0 = the bare minimum)</label><input id="M" type="number" min="0" step="0.1" value="0" inputmode="decimal"></div>
+        </div>
+        <p class="note">Lay the box on its biggest face. Height is how tall it stands then.</p>
+        <div class="presets" aria-label="Examples">
+          <button type="button" data-box="10,10,10">Mug box</button>
+          <button type="button" data-box="33,20,12">Shoe box</button>
+          <button type="button" data-box="33,33,4">Pizza box</button>
+          <button type="button" data-box="23,15,3">Book</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Cut this</h2>
+        <div class="answer" id="answer" aria-live="polite"></div>
+        <p class="note" id="rule" style="margin-top:10px"></p>
+      </section>
+
+      <section>
+        <h2>Compared</h2>
+        <table>
+          <thead><tr><th></th><th class="n">Sheet</th><th class="n">Paper</th></tr></thead>
+          <tbody id="compare"></tbody>
+        </table>
+        <p class="note" id="verdict" style="margin-top:10px"></p>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section>
+        <h2>Where the box goes</h2>
+        <svg id="plan" viewBox="0 0 600 600" role="img" aria-label="The sheet with the box in the middle and the fold lines"></svg>
+        <p class="note" style="margin-top:10px">White: the box. Green: paper that climbs the four sides. Blue: paper that folds over the top. Grey: spare paper that pinches into the corner pleats.</p>
+      </section>
+
+      <section>
+        <h2>Mark the box's corners</h2>
+        <p class="note">Measured from the bottom-left corner of the sheet as drawn: across, then up.</p>
+        <table>
+          <thead><tr><th>Corner</th><th class="n">Across</th><th class="n">Up</th></tr></thead>
+          <tbody id="corners"></tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Then fold</h2>
+        <ol>
+          <li>Set the box on the four marks.</li>
+          <li>Pull the paper up all four sides. At each corner of the box the spare paper pinches into a pleat.</li>
+          <li>Press each pleat flat against the side and tape it: four pieces.</li>
+          <li>Fold the points over the top and tape where they meet: one more piece.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>The maths</h2>
+        <p>Unfold the box from the middle of its bottom: the bottom, the four sides, and the top split between whichever side is nearest. The sheet is the smallest rectangle that holds that pattern. This page finds it by turning the rectangle through every angle.</p>
+        <p>For ordinary boxes there is a formula (L the longer side of the bottom):</p>
+        <span class="math" id="formula"></span>
+        <p class="note" id="formula-note"></p>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    From the Waiting Room TV (But Good) film <em>The Great Gift Wrap Race</em>, by Calgary Vision Centre.
+    The sheet is the mathematical minimum with no overlap unless you add some; real paper likes a little extra.
+  </footer>
+</main>
+
+<script id="core">
+// Geometry of the pull-up ("diagonal") wrap. Mirrors gift_wrap/film/foldlib.py: pullup_star, pullup_rect, pullup_formula.
+function clip(poly, nrm, c) {                    // keep the part of a convex polygon where nrm . p <= c
+  const out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length];
+    const dp = p[0] * nrm[0] + p[1] * nrm[1] - c, dq = q[0] * nrm[0] + q[1] * nrm[1] - c;
+    if (dp <= 1e-9) out.push(p);
+    if ((dp < -1e-9 && dq > 1e-9) || (dp > 1e-9 && dq < -1e-9)) {
+      const k = dp / (dp - dq);
+      out.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]);
+    }
+  }
+  const res = [];
+  for (const p of out) {
+    const r = res[res.length - 1];
+    if (!r || Math.hypot(p[0] - r[0], p[1] - r[1]) > 1e-7) res.push(p);
+  }
+  if (res.length > 1 && Math.hypot(res[0][0] - res[res.length - 1][0], res[0][1] - res[res.length - 1][1]) < 1e-7) res.pop();
+  return res.length >= 3 ? res : [];
+}
+
+function sides(L, w) {                           // outward normal, tangent, half-depth along n, half-width along t
+  return [[1, 0], [0, 1], [-1, 0], [0, -1]].map((n, k) =>
+    ({ n, t: [-n[1], n[0]], dn: k % 2 ? w / 2 : L / 2, dt: k % 2 ? L / 2 : w / 2 }));
+}
+
+function star(L, w, h) {                         // the box unfolded from the centre of its bottom, as polygons
+  const S = sides(L, w);
+  const bottom = [[-L / 2, -w / 2], [L / 2, -w / 2], [L / 2, w / 2], [-L / 2, w / 2]];
+  const polys = [{ kind: 'bottom', pts: bottom }];
+  S.forEach((s, k) => {
+    const at = (a, b) => [s.n[0] * a + s.t[0] * b, s.n[1] * a + s.t[1] * b];
+    polys.push({ kind: 'side', pts: [at(s.dn, -s.dt), at(s.dn + h, -s.dt), at(s.dn + h, s.dt), at(s.dn, s.dt)] });
+    const A = 2 * s.dn + h;
+    let poly = bottom;                            // the top face, seen from above, cut down to what is nearest over side k
+    S.forEach((o, j) => {
+      if (j !== k && poly.length) {
+        const Aj = 2 * o.dn + h;
+        poly = clip(poly, [2 * Aj * o.n[0] - 2 * A * s.n[0], 2 * Aj * o.n[1] - 2 * A * s.n[1]], Aj * Aj - A * A);
+      }
+    });
+    if (poly.length) polys.push({ kind: 'top', pts: poly.map(p => at(A - (p[0] * s.n[0] + p[1] * s.n[1]), p[0] * s.t[0] + p[1] * s.t[1])) });
+  });
+  return polys;
+}
+
+function extent(P, deg) {
+  const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180);
+  let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+  for (const p of P) {
+    const u = p[0] * c + p[1] * s, v = -p[0] * s + p[1] * c;
+    if (u < a0) a0 = u; if (u > a1) a1 = u; if (v < b0) b0 = v; if (v > b1) b1 = v;
+  }
+  return [a1 - a0, b1 - b0];
+}
+
+function smallestSheet(L, w, h) {                // { a, b, deg }: sheet a x b, its a-side turned deg from the box's length
+  const P = star(L, w, h).flatMap(q => q.pts);
+  const area = d => { const e = extent(P, d); return e[0] * e[1]; };
+  let best = 0, bestA = Infinity;
+  for (let d = 0; d <= 90.0001; d += 0.05) { const A = area(d); if (A < bestA - 1e-9) { bestA = A; best = d; } }
+  let fine = best; bestA = Infinity;
+  for (let d = best - 0.05; d <= best + 0.05; d += 0.0005) { const A = area(d); if (A < bestA) { bestA = A; fine = d; } }
+  const e = extent(P, fine);
+  return { a: e[0], b: e[1], deg: fine };
+}
+
+function formula(L, w, h) {                      // closed form for ordinary boxes, L >= w
+  const A = L + h, B = w + h, p = (A * A - B * B) / (2 * A);
+  const t = Math.atan2(L / 2 + h - p, w / 2 + h);
+  return { p, deg: t * 180 / Math.PI, a: 2 * (p * Math.cos(t) + B * Math.sin(t)), b: 2 * (p * Math.sin(t) + B * Math.cos(t)) };
+}
+
+function halfRule(L, w, h, overlap) {            // the classic wrap: length plus half the height past each end, once around plus overlap
+  return { a: L + h, b: 2 * (w + h) + overlap };
+}
+if (typeof module !== 'undefined') module.exports = { star, smallestSheet, formula, halfRule };
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+let unit = 'cm';
+const fmt = (x, d) => x.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d });
+const len = x => fmt(x, unit === 'cm' ? 1 : 2) + (unit === 'cm' ? ' cm' : ' in');
+const area = x => fmt(x, 0) + (unit === 'cm' ? ' cm²' : ' in²');
+
+function draw(polys, sheet, m) {
+  const c = Math.cos(sheet.deg * Math.PI / 180), s = Math.sin(sheet.deg * Math.PI / 180);
+  const A = sheet.a + 2 * m, B = sheet.b + 2 * m, pad = 40, k = (600 - 2 * pad) / Math.max(A, B);
+  const X = p => 300 + (p[0] * c + p[1] * s) * k, Y = p => 300 - (-p[0] * s + p[1] * c) * k;
+  const fill = { bottom: '#f4f1ea', side: '#3f9f67', top: '#4f8fd6' };
+  let out = `<rect x="${300 - A * k / 2}" y="${300 - B * k / 2}" width="${A * k}" height="${B * k}" fill="#56607a" stroke="#eef1f7" stroke-width="2"/>`;
+  for (const q of polys)
+    out += `<polygon points="${q.pts.map(p => X(p).toFixed(1) + ',' + Y(p).toFixed(1)).join(' ')}" fill="${fill[q.kind]}" stroke="#0f1626" stroke-width="1.5" stroke-linejoin="round"/>`;
+  out += `<text x="300" y="${300 + B * k / 2 + 26}" text-anchor="middle" fill="#eef1f7" font-size="17">${len(A)}</text>`;
+  out += `<text x="${300 - A * k / 2 - 12}" y="300" text-anchor="middle" fill="#eef1f7" font-size="17" transform="rotate(-90 ${300 - A * k / 2 - 12} 300)">${len(B)}</text>`;
+  out += `<text x="300" y="306" text-anchor="middle" fill="#0f1626" font-size="16" font-weight="600">box</text>`;
+  $('plan').innerHTML = out;
+}
+
+function update() {
+  let [L, w, h, m] = ['L', 'W', 'H', 'M'].map(id => parseFloat($(id).value));
+  if (!(L > 0 && w > 0 && h > 0)) { $('answer').textContent = 'Enter three sizes.'; return; }
+  if (!(m >= 0)) m = 0;
+  if (w > L) [L, w] = [w, L];
+  const sh = smallestSheet(L, w, h), f = formula(L, w, h), polys = star(L, w, h);
+  const A = sh.a + 2 * m, B = sh.b + 2 * m, square = Math.abs(L - w) < 1e-9;
+  $('answer').innerHTML = `<span>${len(A)} ×</span> <span>${len(B)}</span><small>Box in the middle, turned ${fmt(sh.deg, 0)}° from the ${len(A)} edge.</small>`;
+  $('rule').textContent = square
+    ? `Square bottom, so there is a shortcut: the sheet is a square whose diagonal is once around the gift (${len(2 * (L + h))}).`
+    : 'Not a square bottom, so there is no shortcut to measure it off the gift. Use these numbers.';
+  const hr = halfRule(L, w, h, unit === 'cm' ? 2 : 0.75), surf = 2 * (L * w + L * h + w * h);
+  $('compare').innerHTML =
+    `<tr><td>Diagonal</td><td class="n">${len(A)} × ${len(B)}</td><td class="n">${area(A * B)}</td></tr>` +
+    `<tr><td>Classic (half rule)</td><td class="n">${len(hr.a)} × ${len(hr.b)}</td><td class="n">${area(hr.a * hr.b)}</td></tr>` +
+    `<tr><td>The box's surface</td><td class="n"></td><td class="n">${area(surf)}</td></tr>`;
+  const r = A * B / (hr.a * hr.b);
+  $('verdict').textContent = Math.abs(r - 1) < 0.005 ? 'The two methods need the same paper for this box.'
+    : r > 1 ? `The diagonal needs ${fmt(100 * (r - 1), 0)}% more paper than the classic wrap for this box.`
+            : `The diagonal needs ${fmt(100 * (1 - r), 0)}% less paper than the classic wrap for this box.`;
+  $('verdict').append(' The classic sheet is the length plus the height, by once around plus a thumb\'s width of overlap.');
+  const c = Math.cos(sh.deg * Math.PI / 180), s = Math.sin(sh.deg * Math.PI / 180);
+  const pts = polys[0].pts.map(p => [p[0] * c + p[1] * s + A / 2, -p[0] * s + p[1] * c + B / 2]).sort((p, q) => p[0] - q[0]);
+  $('corners').innerHTML = pts.map((p, i) => `<tr><td>${i + 1}</td><td class="n">${len(p[0])}</td><td class="n">${len(p[1])}</td></tr>`).join('');
+  draw(polys, sh, m);
+  const ok = Math.abs(f.a - sh.a) < 0.02 * sh.a / 50 + 0.02 && Math.abs(f.b - sh.b) < 0.02 * sh.b / 50 + 0.02;
+  $('formula').textContent =
+    `p = ((L + h)² − (w + h)²) ÷ 2(L + h) = ${fmt(f.p, 2)}\n` +
+    `tan θ = (L/2 + h − p) ÷ (w/2 + h),  θ = ${fmt(f.deg, 1)}°\n` +
+    `sheet = 2(p cos θ + (w + h) sin θ)  by  2(p sin θ + (w + h) cos θ)\n      = ${fmt(f.a, 1)} by ${fmt(f.b, 1)}`;
+  $('formula-note').innerHTML = ok ? 'For this box the formula and the search agree.'
+    : '<span class="warn">This box is too long, thin or tall for the formula:</span> a different part of the pattern touches the edge of the sheet. The answer above comes from the search, which works for any box.';
+}
+
+for (const id of ['L', 'W', 'H', 'M']) $(id).addEventListener('input', update);
+for (const b of document.querySelectorAll('.presets button'))
+  b.addEventListener('click', () => {
+    const v = b.dataset.box.split(',').map(Number), k = unit === 'cm' ? 1 : 1 / 2.54;
+    ['L', 'W', 'H'].forEach((id, i) => $(id).value = +(v[i] * k).toFixed(unit === 'cm' ? 1 : 2));
+    update();
+  });
+function setUnit(u) {
+  if (u === unit) return;
+  const k = u === 'in' ? 1 / 2.54 : 2.54;
+  for (const id of ['L', 'W', 'H', 'M']) { const v = parseFloat($(id).value); if (v >= 0) $(id).value = +(v * k).toFixed(u === 'in' ? 2 : 1); }
+  unit = u;
+  $('u-cm').setAttribute('aria-pressed', u === 'cm'); $('u-in').setAttribute('aria-pressed', u === 'in');
+  update();
+}
+$('u-cm').addEventListener('click', () => setUnit('cm'));
+$('u-in').addEventListener('click', () => setUnit('in'));
+update();
+</script>
+</body>
+</html>
